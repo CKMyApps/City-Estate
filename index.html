@@ -229,7 +229,7 @@ async function installApp(){
 }
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;updateInstallButton()});
 window.addEventListener('appinstalled',()=>{installPrompt=null;updateInstallButton()});
-if('serviceWorker' in navigator&&location.protocol==='https:'){
+if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error=>console.warn('City Estate offline cache unavailable:',error));
 }
 

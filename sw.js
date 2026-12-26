@@ -1,6 +1,8 @@
 'use strict';
-const CACHE='city-estate-pwa-0.9.4';
-const SHELL=['/','/manifest.webmanifest','/menu-bg.webp','/menu.mp3','/donate.webp','/ckmyapps.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/apple-touch-icon.png'];
+const root=new URL(self.registration.scope).pathname;
+const prefix='city-estate-pwa-'+encodeURIComponent(root)+'-';
+const CACHE=prefix+'0.9.5';
+const SHELL=['/','/manifest.webmanifest','/menu-bg.webp','/menu.mp3','/donate.webp','/ckmyapps.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/apple-touch-icon.png'].map(p=>root+p.slice(1));
 const ASSETS=new Set(SHELL.slice(1));
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -10,17 +12,17 @@ self.addEventListener('install',event=>{
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
-    for(const key of await caches.keys())if(key.startsWith('city-estate-pwa-')&&key!==CACHE)await caches.delete(key);
+    for(const key of await caches.keys())if((key.startsWith(prefix)||key==='city-estate-pwa-0.9.4')&&key!==CACHE)await caches.delete(key);
     await self.clients.claim();
   })());
 });
 self.addEventListener('fetch',event=>{
   const req=event.request,url=new URL(req.url);
-  if(req.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
-  if(req.mode==='navigate'&&(url.pathname==='/'||url.pathname==='/index.html')){
+  if(req.method!=='GET'||url.origin!==self.location.origin||!url.pathname.startsWith(root)||req.headers.has('authorization')||url.pathname.startsWith(root+'api/'))return;
+  if(req.mode==='navigate'&&(url.pathname===root||url.pathname===root+'index.html')){
     event.respondWith((async()=>{
-      try{const fresh=await fetch(req);if(fresh.ok){try{const cache=await caches.open(CACHE);await cache.put('/',fresh.clone())}catch{}}return fresh}
-      catch{const saved=await caches.match('/',{cacheName:CACHE});return saved||new Response('City Estate is not cached yet. Connect to the internet and try again.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}
+      try{const fresh=await fetch(req);if(fresh.ok&&!fresh.redirected&&!url.search){try{const cache=await caches.open(CACHE);await cache.put(root,fresh.clone())}catch{}}return fresh}
+      catch{const saved=await caches.match(root,{cacheName:CACHE});return saved||new Response('City Estate is not cached yet. Connect to the internet and try again.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}
     })());
     return;
   }
@@ -30,7 +32,7 @@ self.addEventListener('fetch',event=>{
     const saved=await cache.match(url.pathname);
     if(saved){
       const range=req.headers.get('range');
-      if(range&&url.pathname==='/menu.mp3'){
+      if(range&&url.pathname===root+'menu.mp3'){
         const audio=await saved.arrayBuffer(), total=audio.byteLength;
         const m=/^bytes=(\d*)-(\d*)$/.exec(range);
         if(m&&(m[1]||m[2])){
