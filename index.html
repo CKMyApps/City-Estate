@@ -192,6 +192,17 @@ const tr=(en,el)=>prefs.lang==='el'?el:en, currencyFor=theme=>theme==='greek'?'E
 prefs.music??=true;const music=new Audio('./menu.mp3');music.loop=true;music.volume=.32;let audioUnlocked=false;function syncMusic(){if(audioUnlocked&&prefs.music&&view!=='game')music.play().catch(()=>{});else music.pause()}document.addEventListener('pointerdown',()=>{audioUnlocked=true;syncMusic()},{once:true});
 const themes={american:['New York','Νέα Υόρκη'],greek:['Athens','Αθήνα']};
 const {makeBoard,events}=EstateCore; const JAIL=16, RELEASE=60, START_BONUS=160;
+const pieces=[['Man in a suit','Άνδρας με κοστούμι'],['Woman in a dress','Γυναίκα με φόρεμα'],['Dog','Σκύλος'],['Cat','Γάτα']];
+function figure(x,boardPiece=false){
+ const k=document.createElement('span'),i=x.token??x.id;
+ k.className=(boardPiece?'token ':'')+'pawn pawn-'+i;
+ k.style.setProperty('--seat',colors[x.id]);k.title=name(x)+' · '+tr(...pieces[i]);k.setAttribute('role','img');k.setAttribute('aria-label',k.title);return k
+}
+function pickFigure(i){
+ $('piece').value=i;
+ document.querySelectorAll('.figures button').forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)))
+}
+
 
 function jailAction(payFee){runAction(payFee?'release':'skip')}
 function title(t){return tr(t.en,t.el)}
